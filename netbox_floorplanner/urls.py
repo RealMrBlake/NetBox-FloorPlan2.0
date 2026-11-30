@@ -2,6 +2,7 @@ from django.urls import include, path
 from utilities.urls import get_model_urls
 
 from . import views  # noqa: F401 – registers the model views
+from .explorer import ExplorerDataView, ExplorerView
 
 urlpatterns = (
     path('explorer/', ExplorerView.as_view(), name='explorer'),
