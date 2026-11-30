@@ -85,6 +85,10 @@ EXPLORER_STRINGS = (
     gettext_noop('Total power'),
     gettext_noop('Not racked'),
     gettext_noop('Child device'),
+    gettext_noop('Selected device'),
+    gettext_noop('All (bundled)'),
+    gettext_noop('None'),
+    gettext_noop('Click a device to show its cables.'),
 )
 
 
@@ -232,6 +236,9 @@ class ExplorerDataView(LoginRequiredMixin, View):
                 'location': str(floorplan.location) if floorplan.location else '',
                 'width': floorplan.width,
                 'depth': floorplan.depth,
+                'grid_size': floorplan.grid_size,
+                'background': floorplan.background_image.url if floorplan.background_image else None,
+                'background_opacity': floorplan.background_opacity / 100,
                 'url': floorplan.get_absolute_url(),
             },
             'items': [{

@@ -11,6 +11,8 @@
   --vx-frame: #f8fafc;
   --vx-node: #ffffff;
   --vx-port: #e2e8f0;
+  --vx-grid: #e2e8f0;
+  --vx-wall: #334155;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--vx-border);
@@ -32,6 +34,8 @@
   --vx-frame: #0f172a;
   --vx-node: #1e293b;
   --vx-port: #334155;
+  --vx-grid: #2d3a4d;
+  --vx-wall: #94a3b8;
 }
 
 .vx-root:fullscreen { border-radius: 0; }
@@ -188,8 +192,12 @@
 .vx-elev-slot { fill: none; stroke: var(--vx-slot); stroke-width: .5; }
 .vx-svg .vx-elev-num, .vx-mini .vx-elev-num { fill: var(--vx-muted); text-anchor: end; }
 .vx-device-label { font-weight: 500; }
-.vx-cable { fill: none; stroke-width: 2; opacity: .85; }
-.vx-cable:hover, .vx-cable-sel { stroke-width: 4; opacity: 1; }
+.vx-cable-line { fill: none; stroke-linejoin: round; opacity: .9; }
+.vx-cable-hit { fill: none; stroke: transparent; stroke-width: 8; }
+.vx-cable:hover .vx-cable-line, .vx-cable-sel .vx-cable-line { opacity: 1; filter: drop-shadow(0 0 2px rgba(20, 184, 166, .8)); }
+.vx-planned .vx-cable-line { stroke-dasharray: 6 4; }
+.vx-bundle-badge { fill: var(--vx-panel); stroke: var(--vx-muted); }
+.vx-svg .vx-bundle-count { font-size: 9px; font-weight: 600; fill: var(--vx-text); }
 .vx-planned { stroke-dasharray: 6 4; }
 
 .vx-node-box { fill: var(--vx-node); stroke: var(--vx-muted); stroke-width: 1.5; }

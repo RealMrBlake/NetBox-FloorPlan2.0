@@ -102,6 +102,15 @@
     return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#0f172a' : '#ffffff';
   }
 
+  function shade(hex) {
+    // Darken a hex color by ~30 % for borders (same as the designer)
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return hex;
+    const n = parseInt(m[1], 16);
+    const f = (v) => Math.round(v * 0.7).toString(16).padStart(2, '0');
+    return '#' + f(n >> 16) + f((n >> 8) & 255) + f(n & 255);
+  }
+
   function truncate(text, maxChars) {
     if (!text) return '';
     return text.length > maxChars ? text.slice(0, Math.max(1, maxChars - 1)) + '…' : text;
@@ -211,7 +220,7 @@
       this.colorMode = 'util';        // floor plan: util | power | status | role
       this.rackColorMode = 'role';    // rack view: role | power | airflow | status
       this.face = 'front';
-      this.showCables = true;
+      this.cableMode = 'selection'; // off | selection | all
       this.cableType = '';
       this.roleFilter = '';
       this.search = '';
@@ -392,7 +401,10 @@
           ], (v) => { this.rackColorMode = v; }),
           select(this.face, [['front', this.t('Front')], ['rear', this.t('Rear')], ['both', this.t('Both')]],
             (v) => { this.face = v; }),
-          this.checkbox(this.t('Show cables'), this.showCables, (v) => { this.showCables = v; }),
+          html('span', { class: 'vx-label', text: this.t('Cables') }),
+          select(this.cableMode, [
+            ['selection', this.t('Selected device')], ['all', this.t('All (bundled)')], ['off', this.t('None')],
+          ], (v) => { this.cableMode = v; }),
         );
       } else {
         const types = new Map(this.data.cables.filter((c) => c.type).map((c) => [c.type, c.type_label]));
@@ -478,6 +490,114 @@
 
     /* ----- floor plan tab ----- */
 
+    cssVar(name, fallback) {
+      return getComputedStyle(this.root).getPropertyValue(name).trim() || fallback;
+    }
+
+    /** Floor, grid, border, background image and room dimensions – as in the designer. */
+    drawFloor(root, fp) {
+      const defs = svg('defs', {}, root);
+      const pattern = svg('pattern', { id: 'vx-grid', width: fp.grid_size, height: fp.grid_size, patternUnits: 'userSpaceOnUse' }, defs);
+      svg('path', {
+        d: `M ${fp.grid_size} 0 L 0 0 0 ${fp.grid_size}`, fill: 'none',
+        stroke: this.cssVar('--vx-grid', '#e2e8f0'), 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke',
+      }, pattern);
+      svg('rect', { x: 0, y: 0, width: fp.width, height: fp.depth, fill: this.cssVar('--vx-floor', '#fff') }, root);
+      if (fp.background) {
+        svg('image', {
+          href: fp.background, x: 0, y: 0, width: fp.width, height: fp.depth,
+          opacity: fp.background_opacity, preserveAspectRatio: 'none',
+        }, root);
+      }
+      svg('rect', { x: 0, y: 0, width: fp.width, height: fp.depth, fill: 'url(#vx-grid)' }, root);
+      svg('rect', {
+        x: 0, y: 0, width: fp.width, height: fp.depth, fill: 'none',
+        stroke: this.cssVar('--vx-wall', '#334155'), 'stroke-width': 4, 'vector-effect': 'non-scaling-stroke',
+      }, root);
+      const fs = clamp(Math.max(fp.width, fp.depth) * 0.025, 10, 200);
+      const muted = this.cssVar('--vx-muted', '#6c757d');
+      svg('text', { x: fp.width / 2, y: -fs * 0.6, 'font-size': fs, fill: muted, text: fmt(fp.width / 100) + ' m' }, root);
+      svg('text', {
+        x: 0, y: 0, 'font-size': fs, fill: muted, text: fmt(fp.depth / 100) + ' m',
+        transform: `translate(${-fs * 0.6} ${fp.depth / 2}) rotate(-90)`,
+      }, root);
+    }
+
+    /** Draw a floor plan item like the designer does; opts override fill/text for racks. */
+    drawShape(root, item, opts) {
+      opts = opts || {};
+      const { x, y, w, h } = item;
+      const cx = x + w / 2, cy = y + h / 2;
+      const color = opts.fill || item.color || ITEM_COLORS[item.type] || '#94a3b8';
+      const g = svg('g', {
+        class: opts.className || 'vx-shape',
+        transform: item.rotation ? `rotate(${item.rotation} ${cx} ${cy})` : null,
+        onclick: opts.onclick,
+      }, root);
+      const base = { x, y, width: w, height: h, 'vector-effect': 'non-scaling-stroke' };
+      const type = opts.fill ? 'rack' : item.type;
+      switch (type) {
+        case 'area':
+          svg('rect', { ...base, fill: color, 'fill-opacity': 0.12, stroke: color, 'stroke-width': 2, 'stroke-dasharray': '8 4', rx: 4 }, g);
+          break;
+        case 'wall':
+          svg('rect', { ...base, fill: color, stroke: color, 'stroke-width': 1 }, g);
+          break;
+        case 'door':
+          svg('rect', { ...base, fill: color, stroke: color, 'stroke-width': 1 }, g);
+          svg('path', {
+            d: `M ${x + w} ${y} A ${w} ${w} 0 0 0 ${x} ${y - w} L ${x} ${y}`, fill: color, 'fill-opacity': 0.08,
+            stroke: color, 'stroke-width': 1, 'stroke-dasharray': '4 3', 'vector-effect': 'non-scaling-stroke',
+          }, g);
+          break;
+        case 'window':
+          svg('rect', { ...base, fill: this.cssVar('--vx-floor', '#fff'), stroke: color, 'stroke-width': 2 }, g);
+          svg('line', { x1: x, y1: cy, x2: x + w, y2: cy, stroke: color, 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }, g);
+          break;
+        case 'column':
+          svg('rect', { ...base, fill: color, 'fill-opacity': 0.35, stroke: color, 'stroke-width': 2 }, g);
+          svg('path', { d: `M ${x} ${y} L ${x + w} ${y + h} M ${x + w} ${y} L ${x} ${y + h}`, stroke: color, 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }, g);
+          break;
+        case 'label':
+          break;
+        default:
+          svg('rect', { ...base, fill: color, 'fill-opacity': 0.85, stroke: shade(color), 'stroke-width': 2, rx: 2 }, g);
+          if (type === 'rack') {
+            const fh = Math.min(h * 0.12, 10);
+            svg('rect', { x, y: y + h - fh, width: w, height: fh, fill: shade(color) }, g);
+          }
+          if (type === 'cooling' || type === 'power') {
+            const fsym = Math.min(w, h) * 0.45;
+            svg('text', { x: cx, y: y + fsym * 0.6, 'font-size': fsym, fill: '#ffffff', text: type === 'cooling' ? '❄' : '⚡' }, g);
+          }
+      }
+      if (opts.outline) {
+        svg('rect', { ...base, x: x - 4, y: y - 4, width: w + 8, height: h + 8, rx: 4, fill: 'none', stroke: opts.outline, 'stroke-width': 4 }, g);
+      }
+
+      const text = opts.text !== undefined ? opts.text : item.label;
+      if (text) {
+        const onShape = ['rack', 'device', 'cooling', 'power'].includes(type);
+        const fs = type === 'label'
+          ? Math.max(8, h * 0.6)
+          : clamp(Math.min(h * 0.3, (w * 1.6) / Math.max(text.length, 3)), 6, 60);
+        const showSub = opts.sub && h >= fs * 2.4;
+        const ty = type === 'area' ? y + fs * 1.2 : (type === 'cooling' || type === 'power') ? y + h - fs * 0.6 : cy - (showSub ? fs * 0.45 : 0);
+        const tx = type === 'area' ? x + fs * 0.5 : cx;
+        const fill = onShape ? textColor(color) : (type === 'label' ? (item.color || this.cssVar('--vx-text', '#0f172a')) : shade(color));
+        const rot = ((item.rotation || 0) % 360 + 360) % 360;
+        const flip = rot > 90 && rot <= 270 ? `rotate(180 ${cx} ${cy})` : null;
+        const tg = svg('g', { transform: flip }, g);
+        svg('text', {
+          x: tx, y: ty, 'font-size': fs, 'font-weight': 600, fill, text,
+          'text-anchor': type === 'area' ? 'start' : 'middle', style: type === 'area' ? 'text-anchor:start' : null,
+        }, tg);
+        if (showSub) svg('text', { x: tx, y: ty + fs * 1.1, 'font-size': fs * 0.8, fill, opacity: 0.9, text: opts.sub }, tg);
+      }
+      return g;
+    }
+
+
     rackFill(rack) {
       switch (this.colorMode) {
         case 'power':
@@ -495,7 +615,7 @@
       const view = this.stageSvg('floorplan');
       const root = view.svg;
       const fp = this.data.floorplan;
-      svg('rect', { x: 0, y: 0, width: fp.width, height: fp.depth, class: 'vx-floor' }, root);
+      this.drawFloor(root, fp);
 
       // Highlight state
       const sel = this.selection;
@@ -505,64 +625,31 @@
       const focusRack = sel && sel.kind === 'rack' ? sel.id
         : sel && sel.kind === 'device' ? (this.devById.get(sel.id) || {}).rack_id : null;
       const connected = focusDevices.length ? this.connectedRacks(focusDevices, focusRack) : new Map();
+      const anySelected = this.selectedRacks.size > 0 || connected.size > 0 || focusRack;
 
       const centers = new Map();
-      const items = [...this.data.items].sort((a, b) => a.z - b.z);
+      const items = this.data.items.map((it, idx) => [it, idx]).sort((a, b) => a[0].z - b[0].z || a[1] - b[1]).map((p) => p[0]);
       for (const item of items) {
-        const cx = item.x + item.w / 2, cy = item.y + item.h / 2;
-        const transform = item.rotation ? `rotate(${item.rotation} ${cx} ${cy})` : null;
         const rack = item.rack_id ? this.rackById.get(item.rack_id) : null;
-        if (rack) {
-          centers.set(rack.id, { x: cx, y: cy, w: item.w, h: item.h });
-          continue; // racks are drawn on top
-        }
-        if (item.type === 'label') {
-          svg('text', {
-            x: cx, y: cy, class: 'vx-item-label', 'font-size': clamp(item.h * 0.6, 8, 120),
-            fill: item.color || 'currentColor', transform, text: item.label,
-          }, root);
+        if (!rack) {
+          this.drawShape(root, item);
           continue;
         }
-        const color = item.color || ITEM_COLORS[item.type] || '#94a3b8';
-        svg('rect', {
-          x: item.x, y: item.y, width: item.w, height: item.h, transform,
-          fill: color, 'fill-opacity': item.type === 'area' ? 0.12 : 0.55,
-          stroke: color, 'stroke-width': item.type === 'area' ? 2 : 1, class: 'vx-shape',
-        }, root);
-        if (item.label && item.type !== 'wall') {
-          svg('text', {
-            x: cx, y: cy, class: 'vx-item-label', 'font-size': clamp(Math.min(item.w, item.h) * 0.25, 8, 60), text: item.label,
-          }, root);
-        }
-      }
-
-      const anySelected = this.selectedRacks.size > 0 || connected.size > 0 || focusRack;
-      for (const item of items) {
-        const rack = item.rack_id && this.rackById.get(item.rack_id);
-        if (!rack) continue;
-        const cx = item.x + item.w / 2, cy = item.y + item.h / 2;
-        const fill = this.rackFill(rack);
+        centers.set(rack.id, { x: item.x + item.w / 2, y: item.y + item.h / 2 });
         const isFocus = rack.id === focusRack;
         const isSel = this.selectedRacks.has(rack.id);
         const isConn = connected.has(rack.id);
         const dim = (this.search && !this.rackMatches(rack)) || (anySelected && !isFocus && !isSel && !isConn);
-        const g = svg('g', {
-          class: 'vx-rack' + (dim ? ' vx-dim' : ''),
+        const pct = Math.round(100 * rack.used_u / (rack.u_height || 1));
+        const g = this.drawShape(root, item, {
+          fill: isConn ? HIGHLIGHT : this.rackFill(rack),
+          text: item.label || rack.name,
+          sub: this.colorMode === 'power' ? formatPower(rack.power) : `${pct} %`,
+          outline: isFocus || isSel ? ACCENT : null,
+          className: 'vx-rack' + (dim ? ' vx-dim' : ''),
           onclick: this.onClick((e) => this.clickRack(rack, e.shiftKey || e.ctrlKey || e.metaKey)),
-        }, root);
-        svg('title', { text: `${rack.name} – ${Math.round(100 * rack.used_u / (rack.u_height || 1))} %` }, g);
-        svg('rect', {
-          x: item.x, y: item.y, width: item.w, height: item.h, rx: 3,
-          transform: item.rotation ? `rotate(${item.rotation} ${cx} ${cy})` : null,
-          fill: isConn ? HIGHLIGHT : fill, stroke: isFocus || isSel ? ACCENT : isConn ? HIGHLIGHT : 'rgba(0,0,0,.35)',
-          'stroke-width': isFocus || isSel ? 5 : isConn ? 4 : 1,
-        }, g);
-        const fs = clamp(Math.min(item.w, item.h) * 0.2, 6, 28);
-        const fg = textColor(isConn ? HIGHLIGHT : fill);
-        svg('text', { x: cx, y: cy - fs * 0.15, class: 'vx-rack-name', 'font-size': fs, fill: fg, text: rack.name }, g);
-        const sub = this.colorMode === 'power' ? formatPower(rack.power)
-          : `${Math.round(100 * rack.used_u / (rack.u_height || 1))} %`;
-        svg('text', { x: cx, y: cy + fs * 0.95, class: 'vx-rack-sub', 'font-size': fs * 0.8, fill: fg, text: sub }, g);
+        });
+        svg('title', { text: `${rack.name} – ${pct} % · ${formatPower(rack.power)}` }, g);
       }
 
       // Connection arcs
@@ -730,62 +817,121 @@
         this.finishStage(view, { x: -300, y: -100, w: 600, h: 200 });
         return;
       }
-      const unitH = 14, width = 200, gap = 110;
+      const unitH = 14, width = 200;
+      const cablesOn = this.cableMode !== 'off';
+      const gap = cablesOn ? 170 : 110, faceGap = cablesOn ? 90 : 30;
       const faces = this.face === 'both' ? ['front', 'rear'] : [this.face];
       const sel = this.selection;
       const highlight = sel && sel.kind === 'device' ? sel.id : null;
       const positions = new Map(); // device id -> box (first face drawn wins)
+      const elevations = [];
       let x = 0, maxH = 0;
-      const cableLayer = svg('g', { class: 'vx-cable-layer' });
       for (const rack of racks) {
-        for (const face of faces) {
+        faces.forEach((face, fi) => {
           const boxes = this.drawElevation(root, rack, x, 0, {
             face, unitH, width, mode: this.rackColorMode, highlight,
             onDevice: (dev) => this.select({ kind: 'device', id: dev.id }),
           });
           for (const [id, box] of boxes) if (!positions.has(id)) positions.set(id, { ...box, rack: rack.id });
           maxH = Math.max(maxH, rack.u_height * unitH);
-          x += width + (faces.length > 1 && face === 'front' ? 30 : gap);
-        }
+          const step = faces.length > 1 && fi === 0 ? faceGap : gap;
+          elevations.push({ x: x + 26, right: x + width, gap: step });
+          x += width + step;
+        });
       }
-      root.appendChild(cableLayer);
-
-      if (this.showCables) {
-        const drawn = new Set();
-        for (const cable of this.data.cables) {
-          if (drawn.has(cable.id)) continue;
-          const a = cable.a.map((t) => positions.get(t.device_id)).find(Boolean);
-          const b = cable.b.map((t) => positions.get(t.device_id)).find(Boolean);
-          if (!a || !b || a === b) continue;
-          drawn.add(cable.id);
-          const isSel = highlight && [...cable.a, ...cable.b].some((t) => t.device_id === highlight);
-          const dim = highlight && !isSel;
-          const ay = a.y + a.h / 2, by = b.y + b.h / 2;
-          let d;
-          if (a.rack === b.rack && a.x === b.x) {
-            // Same elevation: bulge to the right, proportional to the distance
-            const bulge = 14 + Math.abs(by - ay) * 0.25;
-            const x0 = a.x + a.w - 8;
-            d = `M${x0},${ay} C${x0 + bulge},${ay} ${x0 + bulge},${by} ${x0},${by}`;
-          } else {
-            const [l, r] = a.x < b.x ? [a, b] : [b, a];
-            const ly = l.y + l.h / 2, ry = r.y + r.h / 2;
-            const x0 = l.x + l.w, x1 = r.x;
-            const lift = Math.min(ly, ry) - 40 - Math.abs(x1 - x0) * 0.08;
-            d = `M${x0},${ly} C${x0 + 60},${lift} ${x1 - 60},${lift} ${x1},${ry}`;
-          }
-          const path = svg('path', {
-            d, class: 'vx-cable' + (isSel ? ' vx-cable-sel' : '') + (dim ? ' vx-dim' : '')
-              + (cable.status === 'planned' ? ' vx-planned' : ''),
-            stroke: cableColor(cable),
-            onclick: this.onClick(() => this.select({ kind: 'cable', id: cable.id })),
-          }, cableLayer);
-          svg('title', { text: cable.label }, path);
-        }
-      }
+      if (cablesOn) this.drawRackCables(root, positions, elevations, highlight, sel);
 
       this.renderRackLegend();
       this.finishStage(view, { x: -10, y: -60, w: x - gap + 40, h: maxH + 80 });
+    }
+
+    /**
+     * Cables between devices of the elevations, bundled per device pair and
+     * routed in vertical lanes right of each elevation so they do not cross
+     * the devices. In "selection" mode only the selected device's cables show.
+     */
+    drawRackCables(root, positions, elevations, highlight, sel) {
+      const layer = svg('g', { class: 'vx-cable-layer' }, root);
+      const selCable = sel && sel.kind === 'cable' ? this.cableById.get(sel.id) : null;
+      const bundles = new Map();
+      for (const cable of this.data.cables) {
+        const ta = cable.a.find((t) => positions.has(t.device_id));
+        const tb = cable.b.find((t) => positions.has(t.device_id));
+        if (!ta || !tb || ta.device_id === tb.device_id) continue;
+        const involved = [ta.device_id, tb.device_id];
+        if (this.cableMode === 'selection') {
+          const show = (highlight && involved.includes(highlight))
+            || (selCable && selCable.id === cable.id);
+          if (!show) continue;
+        }
+        const [a, b] = ta.device_id < tb.device_id ? [ta.device_id, tb.device_id] : [tb.device_id, ta.device_id];
+        const key = a + '-' + b;
+        if (!bundles.has(key)) bundles.set(key, { a, b, cables: [] });
+        bundles.get(key).cables.push(cable);
+      }
+
+      // Group bundles by the elevation whose gutter they use, then assign lanes
+      const elevOf = (box) => elevations.find((e) => box.x >= e.x - 1 && box.x <= e.right) || elevations[0];
+      const gutters = new Map();
+      for (const bundle of bundles.values()) {
+        let pa = positions.get(bundle.a), pb = positions.get(bundle.b);
+        if (pb.x < pa.x) [pa, pb] = [pb, pa];
+        bundle.pa = pa;
+        bundle.pb = pb;
+        bundle.same = pa.x === pb.x;
+        bundle.y1 = pa.y + pa.h / 2;
+        bundle.y2 = pb.y + pb.h / 2;
+        bundle.top = Math.min(bundle.y1, bundle.y2);
+        bundle.bottom = Math.max(bundle.y1, bundle.y2);
+        const elev = elevOf(pa);
+        if (!gutters.has(elev)) gutters.set(elev, []);
+        gutters.get(elev).push(bundle);
+      }
+      for (const [elev, list] of gutters) {
+        // Short in-rack connections innermost, then longer ones, then cross-rack ones
+        list.sort((p, q) => (p.same === q.same ? (p.bottom - p.top) - (q.bottom - q.top) : p.same ? -1 : 1));
+        const lanes = [];
+        for (const bundle of list) {
+          let lane = lanes.findIndex((used) => used.every(([t, b]) => bundle.top > b + 3 || bundle.bottom < t - 3));
+          if (lane < 0) { lane = lanes.length; lanes.push([]); }
+          lanes[lane].push([bundle.top, bundle.bottom]);
+          bundle.lane = lane;
+        }
+        const spacing = Math.min(7, (elev.gap - 24) / Math.max(1, lanes.length));
+        for (const bundle of list) {
+          const { pa, pb } = bundle;
+          const laneX = elev.right + 10 + bundle.lane * spacing;
+          const d = bundle.same
+            ? `M${pa.x + pa.w},${bundle.y1} H${laneX} V${bundle.y2} H${pb.x + pb.w}`
+            : `M${pa.x + pa.w},${bundle.y1} H${laneX} V${bundle.y2} H${pb.x}`;
+          const count = bundle.cables.length;
+          const colors = new Set(bundle.cables.map(cableColor));
+          const active = (highlight && (bundle.a === highlight || bundle.b === highlight))
+            || (selCable && bundle.cables.includes(selCable));
+          const g = svg('g', {
+            class: 'vx-cable' + (active ? ' vx-cable-sel' : '') + (count === 1 && bundle.cables[0].status === 'planned' ? ' vx-planned' : ''),
+            onclick: this.onClick(() => this.select(count === 1
+              ? { kind: 'cable', id: bundle.cables[0].id }
+              : { kind: 'device', id: highlight === bundle.a ? bundle.b : bundle.a })),
+          }, layer);
+          const names = `${this.devById.get(bundle.a).name} ↔ ${this.devById.get(bundle.b).name}`;
+          svg('title', { text: `${names}\n${bundle.cables.map((c) => c.label).join(', ')}` }, g);
+          svg('path', { d, class: 'vx-cable-hit' }, g);
+          svg('path', {
+            d, class: 'vx-cable-line', stroke: colors.size === 1 ? [...colors][0] : '#94a3b8',
+            'stroke-width': Math.min(1.5 + (count - 1) * 0.8, 6),
+          }, g);
+          for (const [px, py] of [[pa.x + pa.w, bundle.y1], [bundle.same ? pb.x + pb.w : pb.x, bundle.y2]]) {
+            svg('circle', { cx: px, cy: py, r: 2.5, class: 'vx-cable-end', fill: colors.size === 1 ? [...colors][0] : '#94a3b8' }, g);
+          }
+          if (count > 1) {
+            const lx = laneX, ly = (bundle.y1 + bundle.y2) / 2;
+            svg('rect', { x: lx - 8, y: ly - 7, width: 16, height: 14, rx: 7, class: 'vx-bundle-badge' }, g);
+            svg('text', { x: lx, y: ly, class: 'vx-bundle-count', text: count }, g);
+          }
+        }
+      }
+      return bundles.size;
     }
 
     renderRackLegend() {
@@ -809,7 +955,10 @@
         parts.push(html('div', { class: 'vx-legend-title', text: this.t(key === 'role' ? 'Role' : 'Status') }),
           this.swatches([...entries].slice(0, 12)));
       }
-      if (this.showCables) {
+      if (this.cableMode === 'selection' && !(this.selection && ['device', 'cable'].includes(this.selection.kind))) {
+        parts.push(html('div', { class: 'vx-legend-title', text: this.t('Cables') }),
+          html('div', { class: 'text-muted', text: this.t('Click a device to show its cables.') }));
+      } else if (this.cableMode !== 'off') {
         const types = new Map();
         for (const c of this.data.cables) types.set(c.type_label || this.t('Unknown'), cableColor(c));
         if (types.size) parts.push(html('div', { class: 'vx-legend-title', text: this.t('Cables') }), this.swatches([...types].slice(0, 8)));

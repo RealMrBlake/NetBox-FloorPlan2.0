@@ -581,3 +581,15 @@ msgstr "Nicht eingebaut"
 
 msgid "Child device"
 msgstr "Kindgerät"
+
+msgid "Selected device"
+msgstr "Ausgewähltes Gerät"
+
+msgid "All (bundled)"
+msgstr "Alle (gebündelt)"
+
+msgid "None"
+msgstr "Keine"
+
+msgid "Click a device to show its cables."
+msgstr "Gerät anklicken, um seine Kabel anzuzeigen."
