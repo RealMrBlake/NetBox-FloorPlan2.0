@@ -19,7 +19,7 @@ from django.views import View
 
 from .models import FloorPlan
 
-__all__ = ('ExplorerDataView', 'ExplorerView')
+__all__ = ('ExplorerDataView', 'ExplorerView', 'explorer_config')
 
 EXPLORER_STRINGS = (
     gettext_noop('Floor plan'),
@@ -88,6 +88,15 @@ def explorer_strings():
     return {s: _(s) for s in EXPLORER_STRINGS}
 
 
+def explorer_config(request, floorplan):
+    return {
+        'floorplan': floorplan.pk if floorplan else None,
+        'tab': request.GET.get('tab', 'floorplan'),
+        'data_url': reverse('plugins:netbox_floorplanner:explorer_data'),
+        'strings': explorer_strings(),
+    }
+
+
 def num(value):
     return float(value) if value is not None else None
 
@@ -103,17 +112,10 @@ class ExplorerView(LoginRequiredMixin, View):
         if selected is None:
             selected = floorplans.first()
 
-        config = {
-            'floorplan': selected.pk if selected else None,
-            'tab': request.GET.get('tab', 'floorplan'),
-            'data_url': reverse('plugins:netbox_floorplanner:explorer_data'),
-            'explorer_url': reverse('plugins:netbox_floorplanner:explorer'),
-            'strings': explorer_strings(),
-        }
         return render(request, self.template_name, {
             'floorplans': floorplans,
             'selected': selected,
-            'explorer_config': config,
+            'explorer_config': explorer_config(request, selected),
         })
 
 
@@ -142,6 +144,7 @@ class ExplorerDataView(LoginRequiredMixin, View):
 
         power = dict(
             PowerPort.objects.restrict(user, 'view').filter(device_id__in=device_ids)
+            .order_by()
             .values_list('device_id')
             .annotate(draw=Sum(Coalesce('allocated_draw', 'maximum_draw')))
         )

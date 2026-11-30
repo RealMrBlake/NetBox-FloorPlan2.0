@@ -9,6 +9,7 @@ from utilities.views import ViewTab, register_model_view
 
 from . import filtersets, forms, tables
 from .choices import ItemTypeChoices
+from .explorer import explorer_config
 from .models import FloorPlan
 from .strings import get_js_strings
 from .utils import format_meters, format_room_size
@@ -89,6 +90,20 @@ class FloorPlanDesignerView(generic.ObjectView):
 
     def get_extra_context(self, request, instance):
         return {'designer_config': designer_config(request, instance, 'edit')}
+
+
+@register_model_view(FloorPlan, 'explorer', path='explorer')
+class FloorPlanExplorerView(generic.ObjectView):
+    queryset = FloorPlan.objects.select_related('site', 'location')
+    template_name = 'netbox_floorplanner/floorplan_explorer.html'
+    tab = ViewTab(
+        label=_('Visual Explorer'),
+        permission='netbox_floorplanner.view_floorplan',
+        weight=200,
+    )
+
+    def get_extra_context(self, request, instance):
+        return {'explorer_config': explorer_config(request, instance)}
 
 
 @register_model_view(FloorPlan, 'add', detail=False)

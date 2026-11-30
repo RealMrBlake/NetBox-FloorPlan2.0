@@ -23,11 +23,8 @@
 {% endblock %}
 
 {% block content %}
-  <link rel="stylesheet" href="{% static 'netbox_floorplanner/explorer.css' %}?v=0.2.0">
   {% if selected %}
-    <div class="vx-root" data-vx-config="vx-config"></div>
-    {{ explorer_config|json_script:"vx-config" }}
-    <script src="{% static 'netbox_floorplanner/explorer.js' %}?v=0.2.0"></script>
+    {% include 'netbox_floorplanner/inc/explorer.html' %}
   {% else %}
     <div class="alert alert-info">
       {% trans "No floor plans yet. Create a floor plan and place racks on it to use the Visual Explorer." %}
