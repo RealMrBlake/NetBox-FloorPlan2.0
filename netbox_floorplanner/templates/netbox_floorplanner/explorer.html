@@ -1,0 +1,37 @@
+{% extends 'base/layout.html' %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{% trans "Visual Explorer" %}{% endblock %}
+
+{% block controls %}
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <input type="hidden" name="tab" value="{{ explorer_config.tab }}" class="vx-tab-input">
+    <select name="floorplan" class="form-select" onchange="this.form.submit()" aria-label="{% trans 'Floor plan' %}">
+      {% for fp in floorplans %}
+        <option value="{{ fp.pk }}"{% if fp == selected %} selected{% endif %}>
+          {{ fp.site }}{% if fp.location %} / {{ fp.location }}{% endif %} – {{ fp.name }}
+        </option>
+      {% endfor %}
+    </select>
+    {% if selected %}
+      <a href="{{ selected.get_absolute_url }}" class="btn btn-outline-secondary text-nowrap">
+        <i class="mdi mdi-floor-plan"></i> {% trans "Floor plan" %}
+      </a>
+    {% endif %}
+  </form>
+{% endblock %}
+
+{% block content %}
+  <link rel="stylesheet" href="{% static 'netbox_floorplanner/explorer.css' %}?v=0.2.0">
+  {% if selected %}
+    <div class="vx-root" data-vx-config="vx-config"></div>
+    {{ explorer_config|json_script:"vx-config" }}
+    <script src="{% static 'netbox_floorplanner/explorer.js' %}?v=0.2.0"></script>
+  {% else %}
+    <div class="alert alert-info">
+      {% trans "No floor plans yet. Create a floor plan and place racks on it to use the Visual Explorer." %}
+      <a href="{% url 'plugins:netbox_floorplanner:floorplan_add' %}" class="alert-link">{% trans "Add floor plan" %}</a>
+    </div>
+  {% endif %}
+{% endblock %}

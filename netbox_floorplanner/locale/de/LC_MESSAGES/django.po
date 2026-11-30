@@ -146,7 +146,9 @@ msgstr "Raumtiefe in Zentimetern"
 msgid "Grid spacing in centimeters (used for snapping)"
 msgstr "Rasterabstand in Zentimetern (für das Einrasten)"
 
-msgid "Optional architectural drawing shown behind the plan, stretched to the room size"
+msgid ""
+"Optional architectural drawing shown behind the plan, stretched to the room "
+"size"
 msgstr "Optionale Bauzeichnung hinter dem Plan, auf die Raumgröße gestreckt"
 
 msgid "Opacity of the background image in percent"
@@ -180,11 +182,16 @@ msgstr "Grundriss"
 msgid "Room size (m)"
 msgstr "Raumgröße (m)"
 
-msgid "Width x depth in meters, e.g. \"4 x 3\" or \"12,5 x 8\". Takes precedence over the centimeter values."
-msgstr "Breite x Tiefe in Metern, z. B. „4 x 3“ oder „12,5 x 8“. Hat Vorrang vor den Zentimeterwerten."
+msgid ""
+"Width x depth in meters, e.g. \"4 x 3\" or \"12,5 x 8\". Takes precedence "
+"over the centimeter values."
+msgstr ""
+"Breite x Tiefe in Metern, z. B. „4 x 3“ oder „12,5 x 8“. Hat Vorrang vor den"
+" Zentimeterwerten."
 
 msgid "Enter the size as \"width x depth\" in meters, e.g. \"4 x 3\"."
-msgstr "Bitte die Größe als „Breite x Tiefe“ in Metern angeben, z. B. „4 x 3“."
+msgstr ""
+"Bitte die Größe als „Breite x Tiefe“ in Metern angeben, z. B. „4 x 3“."
 
 msgid "e.g. 4 x 3"
 msgstr "z. B. 4 x 3"
@@ -221,7 +228,9 @@ msgid "{obj} does not belong to site {site}."
 msgstr "{obj} gehört nicht zum Standort {site}."
 
 msgid "An item can be linked to a rack or a device, not both."
-msgstr "Ein Element kann mit einem Rack oder einem Gerät verknüpft sein, nicht mit beiden."
+msgstr ""
+"Ein Element kann mit einem Rack oder einem Gerät verknüpft sein, nicht mit "
+"beiden."
 
 msgid "{obj} is placed more than once."
 msgstr "{obj} ist mehrfach platziert."
@@ -405,11 +414,170 @@ msgstr "Hervorheben…"
 msgid "Keyboard shortcuts"
 msgstr "Tastenkürzel"
 
-msgid "Drag: move · Alt: no snapping · Shift+click: multi-select · Space+drag / middle mouse: pan · Wheel: zoom · R: rotate · Del: delete · Ctrl+Z/Y: undo/redo · Ctrl+C/V/D: copy/paste/duplicate · Ctrl+S: save"
-msgstr "Ziehen: verschieben · Alt: ohne Einrasten · Umschalt+Klick: Mehrfachauswahl · Leertaste+Ziehen / mittlere Maustaste: Ansicht verschieben · Mausrad: Zoom · R: drehen · Entf: löschen · Strg+Z/Y: rückgängig/wiederholen · Strg+C/V/D: kopieren/einfügen/duplizieren · Strg+S: speichern"
+msgid ""
+"Drag: move · Alt: no snapping · Shift+click: multi-select · Space+drag / "
+"middle mouse: pan · Wheel: zoom · R: rotate · Del: delete · Ctrl+Z/Y: "
+"undo/redo · Ctrl+C/V/D: copy/paste/duplicate · Ctrl+S: save"
+msgstr ""
+"Ziehen: verschieben · Alt: ohne Einrasten · Umschalt+Klick: Mehrfachauswahl "
+"· Leertaste+Ziehen / mittlere Maustaste: Ansicht verschieben · Mausrad: Zoom"
+" · R: drehen · Entf: löschen · Strg+Z/Y: rückgängig/wiederholen · "
+"Strg+C/V/D: kopieren/einfügen/duplizieren · Strg+S: speichern"
 
 msgid "Wheel: zoom · Drag: pan · Click a rack or device to open it"
-msgstr "Mausrad: Zoom · Ziehen: Ansicht verschieben · Rack oder Gerät anklicken, um es zu öffnen"
+msgstr ""
+"Mausrad: Zoom · Ziehen: Ansicht verschieben · Rack oder Gerät anklicken, um "
+"es zu öffnen"
 
 msgid "This floor plan is empty."
 msgstr "Dieser Grundriss ist leer."
+
+msgid "Visual Explorer"
+msgstr "Visual Explorer"
+
+msgid "Visualization"
+msgstr "Visualisierung"
+
+msgid ""
+"No floor plans yet. Create a floor plan and place racks on it to use the "
+"Visual Explorer."
+msgstr ""
+"Noch keine Grundrisse vorhanden. Lege einen Grundriss an und platziere Racks"
+" darauf, um den Visual Explorer zu nutzen."
+
+msgid "Cables"
+msgstr "Kabel"
+
+msgid "RU utilization"
+msgstr "HE-Auslastung"
+
+msgid "Power draw"
+msgstr "Leistungsaufnahme"
+
+msgid "Airflow"
+msgstr "Luftstrom"
+
+msgid "Front"
+msgstr "Vorderseite"
+
+msgid "Rear"
+msgstr "Rückseite"
+
+msgid "Both"
+msgstr "Beide"
+
+msgid "Show cables"
+msgstr "Kabel anzeigen"
+
+msgid "Rack details"
+msgstr "Rack-Details"
+
+msgid "Device details"
+msgstr "Geräte-Details"
+
+msgid "Cable details"
+msgstr "Kabel-Details"
+
+msgid "Connections"
+msgstr "Verbindungen"
+
+msgid "Connected racks"
+msgstr "Verbundene Racks"
+
+msgid "Connected to {name}"
+msgstr "Verbunden mit {name}"
+
+msgid "{n} racks"
+msgstr "{n} Racks"
+
+msgid "{n} cables"
+msgstr "{n} Kabel"
+
+msgid "{n} cable"
+msgstr "{n} Kabel"
+
+msgid "{n} devices"
+msgstr "{n} Geräte"
+
+msgid "{n} ports"
+msgstr "{n} Ports"
+
+msgid "used"
+msgstr "belegt"
+
+msgid "Position"
+msgstr "Position"
+
+msgid "Height"
+msgstr "Höhe"
+
+msgid "Face"
+msgstr "Seite"
+
+msgid "Length"
+msgstr "Länge"
+
+msgid "A side"
+msgstr "A-Seite"
+
+msgid "B side"
+msgstr "B-Seite"
+
+msgid "View in NetBox"
+msgstr "In NetBox öffnen"
+
+msgid "Show in rack view"
+msgstr "In Rack-Ansicht"
+
+msgid "Show in cable topology"
+msgstr "In Kabel-Topologie"
+
+msgid "All cable types"
+msgstr "Alle Kabeltypen"
+
+msgid "All roles"
+msgstr "Alle Rollen"
+
+msgid "Only selected racks"
+msgstr "Nur ausgewählte Racks"
+
+msgid "Select racks on the floor plan (Shift+click) or show all racks."
+msgstr ""
+"Racks im Grundriss auswählen (Umschalt+Klick) oder alle Racks anzeigen."
+
+msgid "No racks on this floor plan."
+msgstr "Keine Racks auf diesem Grundriss."
+
+msgid "No cables found."
+msgstr "Keine Kabel gefunden."
+
+msgid "Click a rack, device or cable for details."
+msgstr "Rack, Gerät oder Kabel anklicken für Details."
+
+msgid "Shift+click: select several racks · Wheel: zoom · Drag: pan"
+msgstr ""
+"Umschalt+Klick: mehrere Racks wählen · Mausrad: Zoom · Ziehen: verschieben"
+
+msgid "Clear selection"
+msgstr "Auswahl aufheben"
+
+msgid "No data"
+msgstr "Keine Daten"
+
+msgid "External"
+msgstr "Extern"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "Average utilization"
+msgstr "Ø Auslastung"
+
+msgid "Total power"
+msgstr "Gesamtleistung"
+
+msgid "Not racked"
+msgstr "Nicht eingebaut"
+
+msgid "Child device"
+msgstr "Kindgerät"

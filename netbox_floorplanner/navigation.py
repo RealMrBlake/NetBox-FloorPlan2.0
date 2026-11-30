@@ -26,5 +26,12 @@ menu = PluginMenu(
                 ),
             ),
         )),
+        (_('Visualization'), (
+            PluginMenuItem(
+                link='plugins:netbox_floorplanner:explorer',
+                link_text=_('Visual Explorer'),
+                permissions=['netbox_floorplanner.view_floorplan'],
+            ),
+        )),
     ),
 )

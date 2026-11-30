@@ -151,6 +151,16 @@ sudo systemctl restart netbox netbox-rq
 | Ctrl+S | Save |
 | Esc | Clear selection |
 
+### Visual Explorer
+
+A read-only visualization in its own menu entry (*Floor Planner → Visualization → Visual Explorer*); the floor plan designer is unchanged. Pick a floor plan at the top right, then switch between three tabs:
+
+- **Floor plan**: racks colored by RU utilization, power draw (allocated or maximum draw of the power ports), status or role. Clicking a rack shows its elevation and the racks it is cabled to, drawn as arcs; Shift+click selects several racks.
+- **Racks**: front/rear elevations of the selected racks (or all racks on the plan) side by side, with devices colored by role, power draw, airflow or status and cables drawn as an overlay.
+- **Cables**: cable topology of the devices on the plan (or of the selected racks) as a left-to-right graph with ports, filterable by cable type and device role. Remote ends outside the plan are shown dashed.
+
+Clicking a device or cable opens its details, including the cable list, in the side panel. Every view can be exported as SVG.
+
 ## Configuration
 
 All settings are optional and go under `PLUGINS_CONFIG['netbox_floorplanner']`.
