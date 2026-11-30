@@ -101,6 +101,12 @@ def explorer_config(request, floorplan):
     }
 
 
+def parent_device_id(device):
+    """ID of the parent device for child devices; the reverse one-to-one raises if unset."""
+    bay = getattr(device, 'parent_bay', None)
+    return bay.device_id if bay else None
+
+
 def num(value):
     return float(value) if value is not None else None
 
@@ -171,7 +177,7 @@ class ExplorerDataView(LoginRequiredMixin, View):
         for d in devices:
             device_count[d.rack_id] += 1
             rack_power[d.rack_id] += power.get(d.pk) or 0
-            if d.position is not None and d.parent_bay is None:
+            if d.position is not None and parent_device_id(d) is None:
                 used_u[d.rack_id] += float(d.device_type.u_height)
 
         # Cables touching any device in scope, including the far ends outside the plan
@@ -263,7 +269,7 @@ class ExplorerDataView(LoginRequiredMixin, View):
                 'u_height': float(d.device_type.u_height),
                 'full_depth': d.device_type.is_full_depth,
                 'face': d.face or '',
-                'parent_id': d.parent_bay.device_id if d.parent_bay else None,
+                'parent_id': parent_device_id(d),
                 'model': d.device_type.model,
                 'manufacturer': d.device_type.manufacturer.name,
                 'role': d.role.name if d.role else '',
