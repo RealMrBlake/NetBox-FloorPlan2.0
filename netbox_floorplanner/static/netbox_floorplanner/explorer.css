@@ -209,3 +209,5 @@
   .vx-stage { height: 60vh; }
   .vx-panel { width: auto; border-left: 0; border-top: 1px solid var(--vx-border); }
 }
+.vx-error { position: absolute; inset: 0; overflow: auto; padding: 16px; }
+.vx-traceback { margin-top: 8px; font-size: .75rem; white-space: pre-wrap; user-select: text; }

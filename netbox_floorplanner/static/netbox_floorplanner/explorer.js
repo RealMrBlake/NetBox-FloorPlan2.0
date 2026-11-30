@@ -236,10 +236,19 @@
         const resp = await fetch(`${this.cfg.data_url}?floorplan=${this.cfg.floorplan}`, {
           credentials: 'same-origin', headers: { Accept: 'application/json' },
         });
-        if (!resp.ok) throw new Error(resp.status + ' ' + resp.statusText);
+        if (!resp.ok) {
+          let detail = null;
+          try { detail = await resp.json(); } catch (e) { /* not JSON */ }
+          const err = new Error(detail && detail.error ? detail.error : resp.status + ' ' + resp.statusText);
+          err.traceback = detail && detail.traceback;
+          throw err;
+        }
         this.data = await resp.json();
       } catch (err) {
-        this.canvas.replaceChildren(html('div', { class: 'vx-empty text-danger', text: String(err) }));
+        this.canvas.replaceChildren(html('div', { class: 'vx-error' }, [
+          html('div', { class: 'text-danger fw-bold', text: String(err) }),
+          err.traceback ? html('pre', { class: 'vx-traceback', text: err.traceback }) : null,
+        ]));
         return;
       }
       this.index();

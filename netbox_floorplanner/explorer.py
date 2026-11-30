@@ -4,6 +4,8 @@ utilization, power draw, rack elevations and the cable topology. The page is
 rendered by explorer.js, which loads all data for one floor plan from
 ExplorerDataView in a single request.
 """
+import logging
+import traceback
 from collections import defaultdict
 
 from dcim.models import CableTermination, Device, PowerPort, Rack
@@ -18,6 +20,8 @@ from django.utils.translation import gettext_noop
 from django.views import View
 
 from .models import FloorPlan
+
+logger = logging.getLogger('netbox.plugins.netbox_floorplanner')
 
 __all__ = ('ExplorerDataView', 'ExplorerView', 'explorer_config')
 
@@ -123,6 +127,18 @@ class ExplorerDataView(LoginRequiredMixin, View):
     """All data for one floor plan, restricted to what the user may view."""
 
     def get(self, request):
+        try:
+            return self.get_data(request)
+        except Http404:
+            raise
+        except Exception as exc:
+            logger.exception('Visual Explorer: loading data failed')
+            payload = {'error': f'{type(exc).__name__}: {exc}'}
+            if request.user.is_superuser:
+                payload['traceback'] = traceback.format_exc()
+            return JsonResponse(payload, status=500)
+
+    def get_data(self, request):
         floorplan = FloorPlan.objects.restrict(request.user, 'view').filter(
             pk=request.GET.get('floorplan') or 0
         ).select_related('site', 'location').first()
