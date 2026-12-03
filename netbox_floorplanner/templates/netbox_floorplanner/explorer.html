@@ -2,26 +2,45 @@
 {% load static %}
 {% load i18n %}
 
-{% block title %}{% trans "Visual Explorer" %}{% endblock %}
+{% block title %}{% trans "Visual Explorer" %}{% if selected %} – {{ selected }}{% endif %}{% endblock %}
+
+{% block head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'netbox_floorplanner/explorer.css' %}?v=0.2.7">
+{% endblock %}
 
 {% block controls %}
-  {% if floorplans %}
-  <form method="get" class="d-flex gap-2 align-items-center">
-    <input type="hidden" name="tab" value="{{ explorer_config.tab }}" class="vx-tab-input">
-    <select name="floorplan" class="form-select no-ts" onchange="this.form.submit()" aria-label="{% trans 'Floor plan' %}">
-      <option value="">{% trans "Select a floor plan" %}</option>
-      {% for fp in floorplans %}
-        <option value="{{ fp.pk }}"{% if fp == selected %} selected{% endif %}>
-          {{ fp.site }}{% if fp.location %} / {{ fp.location }}{% endif %} – {{ fp.name }}
-        </option>
-      {% endfor %}
-    </select>
-    {% if selected %}
-      <a href="{{ selected.get_absolute_url }}" class="btn btn-outline-secondary text-nowrap">
-        <i class="mdi mdi-floor-plan"></i> {% trans "Floor plan" %}
-      </a>
-    {% endif %}
-  </form>
+  {% if selected %}
+  <div class="d-flex gap-2 align-items-center">
+    <a href="{% url 'plugins:netbox_floorplanner:explorer' %}" class="btn btn-outline-secondary text-nowrap">
+      <i class="mdi mdi-view-grid-outline"></i> {% trans "Overview" %}
+    </a>
+    <div class="dropdown">
+      <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+        <i class="mdi mdi-swap-horizontal"></i> {{ selected.site }} – {{ selected.name }}
+      </button>
+      <div class="dropdown-menu dropdown-menu-end vx-switcher" data-vx-picker>
+        <div class="p-2">
+          <input type="search" class="form-control form-control-sm" data-vx-search placeholder="{% trans 'Search floor plans or racks…' %}" aria-label="{% trans 'Search floor plans or racks…' %}">
+        </div>
+        <div class="vx-switcher-list">
+          {% for fp in floorplans %}
+            {% ifchanged fp.site_id %}{% if not forloop.first %}</div>{% endif %}<div data-vx-group><h6 class="dropdown-header">{{ fp.site }}</h6>{% endifchanged %}
+            <a href="?floorplan={{ fp.pk }}" class="dropdown-item d-block{% if fp == selected %} active{% endif %}" data-vx-item
+               data-text="{{ fp.search_text }}" data-racks="{{ fp.racks_json }}">
+              <div>{{ fp.name }}{% if fp.location %} <small class="opacity-75">{{ fp.location }}</small>{% endif %}</div>
+              <small data-vx-hits hidden><i class="mdi mdi-server"></i> <span></span></small>
+            </a>
+            {% if forloop.last %}</div>{% endif %}
+          {% endfor %}
+          <div class="px-3 py-2 text-secondary" data-vx-empty hidden>{% trans "No matching floor plans." %}</div>
+        </div>
+      </div>
+    </div>
+    <a href="{{ selected.get_absolute_url }}" class="btn btn-outline-secondary text-nowrap">
+      <i class="mdi mdi-floor-plan"></i> {% trans "Floor plan" %}
+    </a>
+  </div>
   {% endif %}
 {% endblock %}
 
@@ -29,21 +48,36 @@
   {% if selected %}
     {% include 'netbox_floorplanner/inc/explorer.html' %}
   {% elif floorplans %}
-    <div class="card">
-      <h2 class="card-header">{% trans "Select a floor plan" %}</h2>
-      <div class="list-group list-group-flush">
-        {% for fp in floorplans %}
-          <a href="?floorplan={{ fp.pk }}&amp;tab={{ explorer_config.tab|urlencode }}" class="list-group-item list-group-item-action">
-            <i class="mdi mdi-floor-plan"></i> <strong>{{ fp.name }}</strong>
-            <span class="text-secondary ms-2">{{ fp.site }}{% if fp.location %} / {{ fp.location }}{% endif %}</span>
-          </a>
-        {% endfor %}
+    <div data-vx-picker>
+      <div class="input-icon mb-3 vx-overview-search">
+        <span class="input-icon-addon"><i class="mdi mdi-magnify"></i></span>
+        <input type="search" class="form-control" data-vx-search autofocus placeholder="{% trans 'Search floor plans or racks…' %}" aria-label="{% trans 'Search floor plans or racks…' %}">
       </div>
+      {% for fp in floorplans %}
+        {% ifchanged fp.site_id %}{% if not forloop.first %}</div></section>{% endif %}<section class="mb-4" data-vx-group><h2 class="h3 mb-2"><i class="mdi mdi-map-marker-outline"></i> {{ fp.site }}</h2><div class="vx-cards">{% endifchanged %}
+        <a href="?floorplan={{ fp.pk }}" class="card card-link vx-card" data-vx-item
+           data-text="{{ fp.search_text }}" data-racks="{{ fp.racks_json }}">
+          <div class="vx-thumb" data-vx-preview="{% url 'plugins:netbox_floorplanner:explorer_preview' pk=fp.pk %}"><i class="mdi mdi-floor-plan"></i></div>
+          <div class="card-body p-2">
+            <div class="fw-bold text-truncate">{{ fp.name }}</div>
+            <div class="small text-secondary text-truncate">
+              {% if fp.location %}{{ fp.location }} · {% endif %}{% blocktrans count n=fp.visible_rack_count %}{{ n }} rack{% plural %}{{ n }} racks{% endblocktrans %}
+            </div>
+            {% if fp.tenant %}<div class="small text-secondary text-truncate"><i class="mdi mdi-account-outline"></i> {{ fp.tenant }}</div>{% endif %}
+            <div class="small text-truncate" data-vx-hits hidden><i class="mdi mdi-server"></i> <span></span></div>
+          </div>
+        </a>
+        {% if forloop.last %}</div></section>{% endif %}
+      {% endfor %}
+      <div class="alert alert-info" data-vx-empty hidden>{% trans "No matching floor plans." %}</div>
     </div>
+  {% elif filtered %}
+    <div class="alert alert-info">{% trans "No floor plans match the current filter, for example the selected tenant." %}</div>
   {% else %}
     <div class="alert alert-info">
       {% trans "No floor plans yet. Create a floor plan and place racks on it to use the Visual Explorer." %}
       <a href="{% url 'plugins:netbox_floorplanner:floorplan_add' %}" class="alert-link">{% trans "Add floor plan" %}</a>
     </div>
   {% endif %}
+  {% if floorplans %}<script src="{% static 'netbox_floorplanner/explorer_picker.js' %}?v=0.2.7"></script>{% endif %}
 {% endblock %}

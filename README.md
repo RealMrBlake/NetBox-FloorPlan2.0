@@ -153,7 +153,11 @@ sudo systemctl restart netbox netbox-rq
 
 ### Visual Explorer
 
-A read-only visualization in its own menu entry (*Floor Planner → Visualization → Visual Explorer*); the floor plan designer is unchanged. Pick a floor plan from the list (or switch at the top right), then switch between three tabs:
+A read-only visualization in its own menu entry (*Floor Planner → Visualization → Visual Explorer*); the floor plan designer is unchanged. The overview shows all floor plans grouped by site, with a preview. Search it by name, site, location, tenant, description or the name of a rack on the plan; racks found this way are highlighted when you open the plan. The menu at the top right switches between floor plans and has the same search.
+
+With [NetBox-Utilities](https://git.mrblake.cc/MrBlake/Netbox-Utilities) installed, the overview and the menu only show floor plans of the tenant or tenant group selected in the global tenant filter.
+
+An open floor plan has three tabs:
 
 - **Floor plan**: racks colored by RU utilization, power draw (allocated or maximum draw of the power ports), status or role. Clicking a rack shows its elevation and the racks it is cabled to, drawn as arcs; Shift+click selects several racks.
 - **Racks**: front/rear elevations of the selected racks (or all racks on the plan) side by side, with devices colored by role, power draw, airflow or status and cables drawn as an overlay.

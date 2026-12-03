@@ -219,3 +219,34 @@
 }
 .vx-error { position: absolute; inset: 0; overflow: auto; padding: 16px; }
 .vx-traceback { margin-top: 8px; font-size: .75rem; white-space: pre-wrap; user-select: text; }
+
+/* floor plan overview and switcher */
+.vx-overview-search { max-width: 480px; }
+.vx-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.vx-cards > .vx-card { margin: 0; }
+.vx-card[hidden] { display: none; }
+.vx-thumb {
+  --fp-floor: #ffffff;
+  --fp-wall: #334155;
+  --fp-muted: #6c757d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 160px;
+  padding: 6px;
+  background: #f1f5f9;
+  color: #6c757d;
+  border-bottom: 1px solid var(--tblr-border-color);
+}
+[data-bs-theme="dark"] .vx-thumb {
+  --fp-floor: #1f2937;
+  --fp-wall: #94a3b8;
+  --fp-muted: #9aa5b1;
+  background: #0b1220;
+  color: #9aa5b1;
+}
+.vx-thumb .mdi { font-size: 2.5rem; opacity: .5; }
+.vx-thumb svg { width: 100%; height: 100%; }
+.vx-switcher { width: 340px; max-width: 90vw; }
+.vx-switcher-list { max-height: 60vh; overflow-y: auto; }
+.vx-switcher [data-vx-item][hidden] { display: none !important; }

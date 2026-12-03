@@ -4,6 +4,7 @@ utilization, power draw, rack elevations and the cable topology. The page is
 rendered by explorer.js, which loads all data for one floor plan from
 ExplorerDataView in a single request.
 """
+import json
 import logging
 import traceback
 from collections import defaultdict
@@ -12,18 +13,20 @@ from dcim.models import CableTermination, Device, PowerPort, Rack
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Sum
 from django.db.models.functions import Coalesce
-from django.http import Http404, JsonResponse
-from django.shortcuts import render
+from django.http import Http404, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_noop
 from django.views import View
 
-from .models import FloorPlan
+from .filtersets import FloorPlanFilterSet
+from .models import FloorPlan, FloorPlanItem
+from .preview import render_preview_svg
 
 logger = logging.getLogger('netbox.plugins.netbox_floorplanner')
 
-__all__ = ('ExplorerDataView', 'ExplorerView', 'explorer_config')
+__all__ = ('ExplorerDataView', 'ExplorerPreviewView', 'ExplorerView', 'explorer_config')
 
 EXPLORER_STRINGS = (
     gettext_noop('Floor plan'),
@@ -100,6 +103,7 @@ def explorer_config(request, floorplan):
     return {
         'floorplan': floorplan.pk if floorplan else None,
         'tab': request.GET.get('tab', 'floorplan'),
+        'search': request.GET.get('search', ''),
         'data_url': reverse('plugins:netbox_floorplanner:explorer_data'),
         'strings': explorer_strings(),
     }
@@ -116,20 +120,54 @@ def num(value):
 
 
 class ExplorerView(LoginRequiredMixin, View):
+    """Floor plan overview, or the explorer for the floor plan given in the URL."""
     template_name = 'netbox_floorplanner/explorer.html'
+    # The global tenant filter of NetBox-Utilities looks for this attribute and adds the
+    # selected tenant (group) to the query parameters, as it does for NetBox's own lists.
+    filterset = FloorPlanFilterSet
 
     def get(self, request):
-        floorplans = FloorPlan.objects.restrict(request.user, 'view').select_related('site', 'location')
-        selected = None
+        permitted = FloorPlan.objects.restrict(request.user, 'view')
+        filterset = self.filterset(
+            request.GET, permitted.select_related('site', 'location', 'tenant'), request=request
+        )
+        # An invalid filter must not end up showing the plans of every tenant
+        floorplans = list(filterset.qs) if filterset.is_valid() else []
+        self.add_search_data(request, floorplans)
+
         pk = request.GET.get('floorplan', '')
-        if pk.isdecimal():
-            selected = floorplans.filter(pk=pk).first()
+        selected = next((fp for fp in floorplans if str(fp.pk) == pk), None)
 
         return render(request, self.template_name, {
             'floorplans': floorplans,
+            'filtered': not floorplans and permitted.exists(),
             'selected': selected,
             'explorer_config': explorer_config(request, selected),
         })
+
+    @staticmethod
+    def add_search_data(request, floorplans):
+        racks = defaultdict(set)
+        placements = FloorPlanItem.objects.filter(
+            floorplan__in=floorplans, rack__in=Rack.objects.restrict(request.user, 'view')
+        ).order_by().values_list('floorplan_id', 'rack_id', 'rack__name')
+        for floorplan_id, rack_id, name in placements:
+            racks[floorplan_id].add((name, rack_id))
+        for fp in floorplans:
+            names = [name for name, _pk in sorted(racks[fp.pk])]
+            fp.visible_rack_count = len(names)
+            fp.racks_json = json.dumps(names)
+            fp.search_text = ' '.join(
+                str(v) for v in (fp.name, fp.site, fp.location, fp.tenant, fp.description) if v
+            )
+
+
+class ExplorerPreviewView(LoginRequiredMixin, View):
+    """SVG preview for the overview, loaded once the card scrolls into view."""
+
+    def get(self, request, pk):
+        floorplan = get_object_or_404(FloorPlan.objects.restrict(request.user, 'view'), pk=pk)
+        return HttpResponse(render_preview_svg(floorplan), content_type='image/svg+xml')
 
 
 class ExplorerDataView(LoginRequiredMixin, View):

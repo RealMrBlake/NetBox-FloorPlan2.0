@@ -596,3 +596,23 @@ msgstr "Gerät anklicken, um seine Kabel anzuzeigen."
 
 msgid "Select a floor plan"
 msgstr "Grundriss auswählen"
+
+msgid "Overview"
+msgstr "Übersicht"
+
+msgid "Search floor plans or racks…"
+msgstr "Grundrisse oder Racks suchen…"
+
+msgid "No matching floor plans."
+msgstr "Keine passenden Grundrisse."
+
+msgid ""
+"No floor plans match the current filter, for example the selected tenant."
+msgstr ""
+"Keine Grundrisse für den aktuellen Filter, zum Beispiel den ausgewählten "
+"Mandanten."
+
+msgid "%(n)s rack"
+msgid_plural "%(n)s racks"
+msgstr[0] "%(n)s Rack"
+msgstr[1] "%(n)s Racks"

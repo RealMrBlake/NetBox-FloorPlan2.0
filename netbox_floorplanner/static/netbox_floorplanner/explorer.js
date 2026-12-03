@@ -223,7 +223,7 @@
       this.cableMode = 'selection'; // off | selection | all
       this.cableType = '';
       this.roleFilter = '';
-      this.search = '';
+      this.search = (cfg.search || '').trim().toLowerCase();
       this.selectedRacks = new Set();
       this.selection = null;          // {kind: 'rack'|'device'|'cable', id}
       this.views = {};
@@ -340,7 +340,7 @@
       }));
       this.controls = html('div', { class: 'vx-controls' });
       this.searchInput = html('input', {
-        type: 'search', class: 'form-control form-control-sm vx-search', placeholder: this.t('Search…'),
+        type: 'search', class: 'form-control form-control-sm vx-search', placeholder: this.t('Search…'), value: this.cfg.search || null,
         oninput: (e) => { this.search = e.target.value.trim().toLowerCase(); this.render(); },
       });
       const tool = (icon, title, fn) => html('button', {
@@ -375,8 +375,6 @@
       const url = new URL(window.location.href);
       url.searchParams.set('tab', tab);
       window.history.replaceState(null, '', url);
-      const hidden = document.querySelector('.vx-tab-input');
-      if (hidden) hidden.value = tab;
       this.buildControls();
       this.render();
     }
