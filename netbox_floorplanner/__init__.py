@@ -1,7 +1,7 @@
 from django.utils.translation import gettext_lazy as _
 from netbox.plugins import PluginConfig
 
-__version__ = '0.2.5'
+__version__ = '0.2.6'
 
 
 class FloorPlannerConfig(PluginConfig):

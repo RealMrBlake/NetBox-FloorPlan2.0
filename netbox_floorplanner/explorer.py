@@ -121,10 +121,9 @@ class ExplorerView(LoginRequiredMixin, View):
     def get(self, request):
         floorplans = FloorPlan.objects.restrict(request.user, 'view').select_related('site', 'location')
         selected = None
-        if pk := request.GET.get('floorplan'):
+        pk = request.GET.get('floorplan', '')
+        if pk.isdecimal():
             selected = floorplans.filter(pk=pk).first()
-        if selected is None:
-            selected = floorplans.first()
 
         return render(request, self.template_name, {
             'floorplans': floorplans,

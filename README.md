@@ -153,7 +153,7 @@ sudo systemctl restart netbox netbox-rq
 
 ### Visual Explorer
 
-A read-only visualization in its own menu entry (*Floor Planner → Visualization → Visual Explorer*); the floor plan designer is unchanged. Pick a floor plan at the top right, then switch between three tabs:
+A read-only visualization in its own menu entry (*Floor Planner → Visualization → Visual Explorer*); the floor plan designer is unchanged. Pick a floor plan from the list (or switch at the top right), then switch between three tabs:
 
 - **Floor plan**: racks colored by RU utilization, power draw (allocated or maximum draw of the power ports), status or role. Clicking a rack shows its elevation and the racks it is cabled to, drawn as arcs; Shift+click selects several racks.
 - **Racks**: front/rear elevations of the selected racks (or all racks on the plan) side by side, with devices colored by role, power draw, airflow or status and cables drawn as an overlay.

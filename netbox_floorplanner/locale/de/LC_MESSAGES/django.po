@@ -593,3 +593,6 @@ msgstr "Keine"
 
 msgid "Click a device to show its cables."
 msgstr "Gerät anklicken, um seine Kabel anzuzeigen."
+
+msgid "Select a floor plan"
+msgstr "Grundriss auswählen"

@@ -5,9 +5,11 @@
 {% block title %}{% trans "Visual Explorer" %}{% endblock %}
 
 {% block controls %}
+  {% if floorplans %}
   <form method="get" class="d-flex gap-2 align-items-center">
     <input type="hidden" name="tab" value="{{ explorer_config.tab }}" class="vx-tab-input">
-    <select name="floorplan" class="form-select" onchange="this.form.submit()" aria-label="{% trans 'Floor plan' %}">
+    <select name="floorplan" class="form-select no-ts" onchange="this.form.submit()" aria-label="{% trans 'Floor plan' %}">
+      <option value="">{% trans "Select a floor plan" %}</option>
       {% for fp in floorplans %}
         <option value="{{ fp.pk }}"{% if fp == selected %} selected{% endif %}>
           {{ fp.site }}{% if fp.location %} / {{ fp.location }}{% endif %} – {{ fp.name }}
@@ -20,11 +22,24 @@
       </a>
     {% endif %}
   </form>
+  {% endif %}
 {% endblock %}
 
 {% block content %}
   {% if selected %}
     {% include 'netbox_floorplanner/inc/explorer.html' %}
+  {% elif floorplans %}
+    <div class="card">
+      <h2 class="card-header">{% trans "Select a floor plan" %}</h2>
+      <div class="list-group list-group-flush">
+        {% for fp in floorplans %}
+          <a href="?floorplan={{ fp.pk }}&amp;tab={{ explorer_config.tab|urlencode }}" class="list-group-item list-group-item-action">
+            <i class="mdi mdi-floor-plan"></i> <strong>{{ fp.name }}</strong>
+            <span class="text-secondary ms-2">{{ fp.site }}{% if fp.location %} / {{ fp.location }}{% endif %}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
   {% else %}
     <div class="alert alert-info">
       {% trans "No floor plans yet. Create a floor plan and place racks on it to use the Visual Explorer." %}
